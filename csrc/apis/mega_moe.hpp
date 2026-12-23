@@ -163,7 +163,7 @@ static void fp8_fp4_mega_moe(
     // Config checks
     const auto [rm, rn, rk] = recipe;
     DJ_HOST_ASSERT(rm == 1 and rn == 1 and rk == 32);
-    DJ_HOST_ASSERT(activation == "swiglu" and fast_math);
+    DJ_HOST_ASSERT(activation == "swiglu");
     DJ_HOST_ASSERT(num_max_tokens_per_rank > 0 and num_experts > 0 and num_topk > 0);
     DJ_HOST_ASSERT(hidden > 0 and intermediate_hidden > 0 and num_shared_experts >= 0);
     const auto num_ranks = static_cast<uint32_t>(sym_buffer_ptrs.size());
@@ -228,6 +228,7 @@ static void fp8_fp4_mega_moe(
         .rms_weight = rms_weight.has_value() ? rms_weight->data_ptr() : nullptr,
         .rms_eps = rms_eps.value_or(0.0f),
         .low_latency = low_latency,
+        .fast_math = fast_math,
     });
 }
 

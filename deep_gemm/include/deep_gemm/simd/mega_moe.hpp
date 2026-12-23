@@ -36,7 +36,7 @@ __simd_vf__ inline void vf_cast_fp4_to_fp8_scaled(__ubuf__ uint8_t* src, __ubuf_
 }
 
 // Linear1 epilogue: SwiGLU and FP8 quantization
-template <bool kApplyRouteWeight, uint32_t STORE_BLOCK_M>
+template <bool kApplyRouteWeight, uint32_t STORE_BLOCK_M, bool kFastMath = true>
 __simd_vf__ inline void vf_swiglu_quant(__ubuf__ bfloat16_t* input, __ubuf__ float8_e4m3_t* output,
                                         __ubuf__ int16_t* output_sf, __ubuf__ float* route_weights,
                                         uint32_t valid_m, float activation_clamp) {
@@ -97,7 +97,20 @@ __simd_vf__ inline void vf_swiglu_quant(__ubuf__ bfloat16_t* input, __ubuf__ flo
         #pragma unroll
         for (uint32_t pair_idx = 0; pair_idx < kNumPairs; ++ pair_idx) {
             asc_add_scalar(value[pair_idx], value[pair_idx], 1.0f, pair_mask_b32);
-            asc_div(value[pair_idx], gate[pair_idx], value[pair_idx], pair_mask_b32);
+            if constexpr (kFastMath) {
+                asc_div(value[pair_idx], gate[pair_idx], value[pair_idx], pair_mask_b32);
+            } else {
+                // One Newton-Raphson residual step removes asc_div ULP drift.
+                // Cap the residual multiplier at FLT_MAX so exp(-gate) == +inf avoids 0 * inf = NaN.
+                vector_float denom = value[pair_idx], neg_denom, quotient;
+                vector_float residual = gate[pair_idx];
+                asc_div(quotient, gate[pair_idx], denom, pair_mask_b32);
+                asc_min_scalar(neg_denom, denom, 3.402823466e38f, pair_mask_b32);
+                asc_mul_scalar(neg_denom, neg_denom, -1.0f, pair_mask_b32);
+                asc_mula(residual, quotient, neg_denom, pair_mask_b32);
+                asc_div(residual, residual, denom, pair_mask_b32);
+                asc_add(value[pair_idx], quotient, residual, pair_mask_b32);
+            }
             asc_mul(value[pair_idx], value[pair_idx], up[pair_idx], pair_mask_b32);
             if constexpr (kApplyRouteWeight)
                 asc_mul(value[pair_idx], value[pair_idx], route_weight[pair_idx / kNumPairsPerRow], pair_mask_b32);
