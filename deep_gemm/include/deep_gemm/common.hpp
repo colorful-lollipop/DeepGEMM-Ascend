@@ -64,10 +64,15 @@ __simt_callee__ __aicore__ constexpr auto align(T1 a, T2 b) -> decltype(a + b) {
 template <typename T1, typename T2>
 __aicore__ constexpr auto aligned(T1 a, T2 b) -> decltype(a + b) { return (a + b - 1) / b * b; }
 
-// Ascend 950DT core topology
-inline constexpr uint32_t kNumAICores = 32;
+// Ascend 950 core topology (32 AI cores on 950DT, 28 AI cores on 950PR)
+#ifndef DG_NUM_AI_CORES
+#define DG_NUM_AI_CORES 32
+#endif
+inline constexpr uint32_t kNumAICores = DG_NUM_AI_CORES;
 inline constexpr uint32_t kNumAIVs = 2 * kNumAICores;
 inline constexpr uint32_t kNumLocalityDomains = 2;
+static_assert(kNumAICores > 0 && kNumAICores % kNumLocalityDomains == 0,
+              "DG_NUM_AI_CORES must be a positive multiple of kNumLocalityDomains");
 inline constexpr uint32_t kNumAICoresPerDomain = kNumAICores / kNumLocalityDomains;
 
 inline constexpr uint32_t L1SizeBytes = 512 * 1024;   // L1 per core

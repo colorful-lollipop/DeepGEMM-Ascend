@@ -8,6 +8,11 @@ set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -O3 -fPIC")
 set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -O3 -fPIC")
 set(CMAKE_CXX_STANDARD 20)
 
+set(DG_NUM_AI_CORES "" CACHE STRING "Override Ascend AI core count (e.g. 28 for Ascend 950PR, 32 for 950DT)")
+if(DG_NUM_AI_CORES)
+    add_compile_definitions(DG_NUM_AI_CORES=${DG_NUM_AI_CORES})
+endif()
+
 # Dependency
 find_package(pybind11 REQUIRED)
 find_package(Torch REQUIRED)

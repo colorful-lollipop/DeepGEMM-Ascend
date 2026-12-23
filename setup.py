@@ -37,6 +37,12 @@ cxx_flags = [
     '-std=c++20', '-O3', '-g1', '-fPIC', '-Wno-psabi', '-Wno-deprecated-declarations',
     f'-D_GLIBCXX_USE_CXX11_ABI={int(torch.compiled_with_cxx11_abi())}'
 ]
+dg_num_ai_cores = os.getenv('DG_NUM_AI_CORES')
+if dg_num_ai_cores is not None:
+    num_ai_cores = int(dg_num_ai_cores)
+    if num_ai_cores <= 0 or num_ai_cores % 2 != 0:
+        raise ValueError(f'DG_NUM_AI_CORES must be a positive even integer, got {dg_num_ai_cores!r}')
+    cxx_flags.append(f'-DDG_NUM_AI_CORES={num_ai_cores}')
 
 # Sources
 current_dir = os.path.dirname(os.path.realpath(__file__))
