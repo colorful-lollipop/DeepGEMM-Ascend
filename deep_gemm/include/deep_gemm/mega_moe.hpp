@@ -610,7 +610,7 @@ __aicore__ inline void aic_gemm_pipeline(__gm__ uint8_t* buffer, uint32_t num_to
                     comm::wait_for_block<kWorkspace>(buffer, rank_idx,
                                                      is_linear1 ? layout::kDispatched : layout::kLinear1Ready,
                                                      (is_shared ? 0 : num_shared_m_blocks) + pool_block_idx,
-                                                     is_linear1 ? kNumAICores : num_linear1_n_blocks);
+                                                     is_linear1 ? min(valid_m, kNumAICores) : num_linear1_n_blocks);
 
                 // Load activations and scales
                 if (not is_shared)
@@ -943,7 +943,9 @@ __aicore__ inline void aiv1_epilogue_comm(__gm__ uint8_t* buffer, __gm__ rmsnorm
         }
 
         if (pull.m_idx_in_block >= pull.valid_m) {
-            publish_block_progress(layout::kDispatched, num_shared_m_blocks + pull.pool_block_idx);
+            // Only cores that pulled at least one row have MTE3 stores to publish.
+            if (core_idx < pull.valid_m)
+                publish_block_progress(layout::kDispatched, num_shared_m_blocks + pull.pool_block_idx);
             ++ pull.pool_block_idx;
             pull.m_idx_in_block = core_idx;
         }
