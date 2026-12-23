@@ -17,7 +17,7 @@ constexpr uint32_t BLOCK_K = 512;
 constexpr uint32_t MAD_K = 64;
 constexpr uint32_t SUB_BLOCK_M = BLOCK_M / kNumSubAIVs;
 constexpr uint32_t BLOCK_H = BLOCK_K / kNumRoutes;
-constexpr uint32_t kNumKSplits = 8;
+constexpr uint32_t kNumKSplits = (kNumAICores % 8 == 0) ? 8 : ((kNumAICores % 4 == 0) ? 4 : 2);
 
 // Split-K partitions
 static_assert(kNumKSplits > 0 && kNumAICores >= kNumKSplits && kNumAICores % kNumKSplits == 0);
